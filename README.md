@@ -33,6 +33,8 @@ Drop SKILL.md and references/ into your agent's skills directory (Claude Code, A
 "Use the speedupeverything skill to build a zero-Python, clean-directory 4-node bare-metal inference pipeline for <model>.safetensors with Tensor Core PTX, VRAM-safe adaptive tiling, and unified logging."
 ```
 
+<img width="1024" height="1024" alt="moss_out" src="https://github.com/user-attachments/assets/d3c634ce-bb99-4996-93a6-8fcc066ca991" />
+
 ```text
 ============================================================================
 [PIPELINE][DONE ] Run #1 | Total: 6.78s (Node1=1.83s | Node2=4.34s | Node3=0.58s)
@@ -136,5 +138,3 @@ Cinematic wide shot of a rainy Cyberpunk Night City street in Tokyo at midnight,
 [PIPELINE][OUT  ] Image: moss_out.png (2,217,311 bytes) | Unified Log: pipeline.log
 ============================================================================
 ```
-<img width="1024" height="1024" alt="moss_out" src="https://github.com/user-attachments/assets/d3c634ce-bb99-4996-93a6-8fcc066ca991" />
-
