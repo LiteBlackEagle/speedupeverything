@@ -38,12 +38,6 @@ Drop SKILL.md and references/ into your agent's skills directory (Claude Code, A
 [PIPELINE][DONE ] Run #1 | Total: 6.78s (Node1=1.83s | Node2=4.34s | Node3=0.58s)
 [PIPELINE][OUT  ] Image: moss_out.png (2,217,311 bytes) | Unified Log: pipeline.log
 ============================================================================
-
-============================================================================
-  MOSS-IMAGE 1024x1024 EXTREME v6 PIPELINE  [Run #2]
-  Latent : 1x128x64x64 | Steps: 4 | Seed: random | PersistVRAM: 1 | Enhance: OFF
-  Engine : Auto 100% GPU Qwen-v6 / cuBLAS INT8 / SageAttn-v5 / cuDNN9 -> OpenCL -> CPU
-============================================================================
 ...
 ============================================================================
 [PIPELINE][DONE ] Run #2 | Total: 3.44s (Node1=0.00s | Node2=3.07s | Node3=0.36s)
@@ -65,7 +59,9 @@ Drop SKILL.md and references/ into your agent's skills directory (Claude Code, A
 [PIPELINE][OUT  ] Image: moss_out.png (2,231,014 bytes) | Unified Log: pipeline.log
 ============================================================================
 ...
+```
 
+```text
 [PIPELINE][BOOT ] Pre-compiling 3 node engines in memory (once per session)...
 [PIPELINE][BOOT ] Ready in 1.20s (subsequent runs have 0.00s startup overhead!)
 
