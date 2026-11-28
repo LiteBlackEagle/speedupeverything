@@ -139,7 +139,6 @@ Cinematic wide shot of a rainy Cyberpunk Night City street in Tokyo at midnight,
 [PIPELINE][DONE ] Run #1 | Total: 6.78s (Node1=1.83s | Node2=4.34s | Node3=0.58s)
 [PIPELINE][OUT  ] Image: moss_out.png (2,217,311 bytes) | Unified Log: pipeline.log
 ============================================================================
-<img width="1024" height="1024" alt="moss_out" src="https://github.com/user-attachments/assets/d3c634ce-bb99-4996-93a6-8fcc066ca991" />
-
 ```
+<img width="1024" height="1024" alt="moss_out" src="https://github.com/user-attachments/assets/d3c634ce-bb99-4996-93a6-8fcc066ca991" />
 
