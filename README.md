@@ -1,4 +1,4 @@
-# SpeedUpEverything
+# SpeedUpEverything (SPE)
 
 **An extreme bare-metal acceleration skill and engineering methodology for running any AI model or compute pipeline directly on raw binary weights and hardware primitives.**
 
