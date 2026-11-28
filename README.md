@@ -63,6 +63,8 @@ Drop SKILL.md and references/ into your agent's skills directory (Claude Code, A
 ...
 ```
 
+<img width="649" height="234" alt="image" src="https://github.com/user-attachments/assets/6908d3e5-ee1c-454a-8d3f-c1773b2b2fa1" />
+
 ```text
 [PIPELINE][BOOT ] Pre-compiling 3 node engines in memory (once per session)...
 [PIPELINE][BOOT ] Ready in 1.20s (subsequent runs have 0.00s startup overhead!)
