@@ -1,118 +1,111 @@
 ---
 name: speedupeverything
-description: Extreme bare-metal acceleration framework to speed up any AI model, compute workload, simulation, or media pipeline by stripping framework overhead and executing directly on raw binary weights and hardware primitives. Use when the user asks to speed up everything, run AI models (.safetensors, .gguf, .bin) without Python/PyTorch/ComfyUI/llama.cpp, build self-contained .bat/.sh/ELF64/WebGPU/WASM runners, write raw CUDA PTX/Tensor Core/SageAttention/AVX2/SIMD128 kernels, fix VRAM/PCIe DMA bottlenecks, eliminate startup or OS latency, debug quantization/math parity, or refactor multi-stage workflows into ultra-fast clean-directory modular nodes (tang toc moi thu, speedupeverything, xay dung engine suy luan AI thuan nhi phan, chay truc tiep safetensors khong can Python, toi uu toc do vuot ComfyUI/llama.cpp).
+description: Universal bare-metal acceleration framework to speed up ANY AI model of ANY scale (10MB to 100GB-1TB+ Dense/MoE LLMs, VLMs, Diffusion/DiT, Vision/YOLO/SAM/OCR, Audio/TTS, RL/Sim) on ANY hardware (single/multi-GPU, CPU, Web). Treats every checkpoint (.safetensors, .gguf, .onnx, .bin, .lit, .tflite, .pt, .npz, sharded archives) as raw binary tensors + math graph without Python, PyTorch, ONNXRuntime, LiteRT, ComfyUI, or llama.cpp. Covers 5-Regime Scale-Agnostic Memory Hierarchy (VRAM/Pinned RAM/Direct Async NVMe/Multi-GPU), Elastic VRAM Governors, sub-layer/expert/tile streaming, MoE LRU caching + GPU/CPU split, speculative NVMe amortization + watchdogs, zero-barrier PTX/WGSL/AVX2 fusion, cuBLAS/cuDNN auto-tuning, RAM-BUS Studios, and roofline telemetry (speedupeverything, tang toc moi thu, chay model 100GB 1TB tren GPU nho, safetensors onnx bin lit gguf).
 ---
 
 # SpeedUpEverything
 
 ## Summary
 
-Eliminate software abstraction tax and run any AI model or heavy compute workload at raw silicon speed. Every AI checkpoint is fundamentally a binary tensor archive plus a deterministic math graph; every slow pipeline is bottlenecked by redundant data movement, scalar compute, or OS/runtime overhead. This skill enforces exact math parity first, clean zero-artifact modular execution second, and a systematic hardware optimization ladder (PTX Tensor Cores, SageAttention, Async DMA, dynamic vendor DLLs, AVX2/Q15/ELF64, WebGPU/WASM SIMD128) to outperform heavy frameworks like ComfyUI, PyTorch, and llama.cpp on consumer hardware.
+Every AI checkpoint—whether `.safetensors`, `.gguf`, `.onnx`, `.bin`, `.lit`/`.tflite`, `.pt`/`.pth`, `.npz`, or a 256-shard 1 TB+ archive—is fundamentally **raw binary tensor payloads plus a deterministic math graph**. Never assume `ModelSize < GPU_VRAM` or even `ModelSize < System_RAM`.
+
+This skill provides a universal, scale-agnostic, domain-agnostic methodology to run **any AI model family at any scale (10 MB to 1 TB+)** across single-GPU, multi-GPU, CPU, and Web hardware—outperforming PyTorch, ComfyUI, ONNXRuntime, LiteRT, and llama.cpp by combining zero-dependency binary execution, 5-regime elastic memory streaming, speculative algorithmic shortcuts with invariant watchdogs, and bare-metal kernel fusion.
 
 ## When to Use
 
-- The user wants to massively accelerate an AI model (LLM, VLM, DiT, Diffusion, Image/Video/Audio VAE, SSM/Linear-Attention) or any compute-heavy pipeline, simulation, or rendering engine.
-- The user wants to execute raw `.safetensors`, `.gguf`, or `.bin` weights directly without Python, PyTorch, ComfyUI, or heavy runtimes.
-- The user wants clean, self-contained, zero-artifact runners (`.bat` in-memory C#/PTX on Windows, `.sh`/ELF64 on Linux, or single-file `.html` WebGPU/WASM on Web).
-- The user wants to diagnose slow throughput, PCIe/VRAM stalls, WDDM paging, long-prompt latency, NaN divergence, or quantization/rotation artifacts.
+- Accelerating any AI model of any size (10 MB to 1 TB+ Dense/MoE LLM, VLM, Diffusion/Flow/VAE, Vision/YOLO/SAM/OCR, Audio/ASR/TTS, SSM/Mamba, RL/World Models) or heavy compute/media pipeline.
+- Running models **larger than GPU VRAM or larger than System RAM** (e.g., 70B/235B/671B/1T+ checkpoints on consumer 8–24 GB GPUs + 32–128 GB RAM + NVMe, or across multi-GPU rigs).
+- Executing raw binary checkpoints (`.safetensors`, `.gguf`, `.onnx`, `.bin`, `.lit`, `.tflite`, `.pt`, `.pth`, `.ckpt`, `.npz`, sharded indexes) directly without Python, PyTorch, ONNXRuntime, TensorFlow/LiteRT, ComfyUI, or llama.cpp.
+- Building clean, zero-artifact standalone runners (`.bat` in-memory C#/PTX, `.sh`/C/Zig/ELF64, or single-file `.html` WebGPU/WASM) and single-process Local Web Studios.
+- Fixing VRAM OOM, Windows WDDM silent paging, OS page-cache thrashing, PCIe/NVMe streaming stalls, long-context KV-cache blowups, kernel launch overhead, NaN/precision drift, or media I/O bottlenecks.
 
 ## Core Principles
 
-1. **Binary-First Independence**: Parse tensor headers, offsets, scales, and metadata directly from raw binary files. Compile host/device code in RAM or emit raw machine code with zero compiler or Python runtime dependencies.
-2. **Math Parity Before Speed**: Lock down exact quantization grids, orthogonal rotations, activations, and positional encodings against a reference before fusing kernels. Fast wrong math is useless.
-3. **Clean-Directory Modular Nodes**: Split multi-stage pipelines into autonomous nodes (`01_encode`, `02_infer`, `03_decode`, plus `00_run_pipeline`) communicating via standard `.safetensors` intermediates. Never leave `.exe`, `.obj`, `.asm`, `.bin`, or temp scripts in the workspace.
-4. **Adaptive Multi-Tier Hardware Cascade**: Auto-detect hardware at startup and cascade cleanly (`Vendor DLLs -> Raw PTX/Driver JIT -> OpenCL/Vulkan/WebGPU -> Multi-Threaded SIMD/AVX2 CPU`) within strict VRAM budgets so OOM never happens.
-5. **Optimistic Fast Path + Invariant Watchdog**: Combine aggressive numerical shortcuts (INT8 IMMA, FP16-accum attention, W4A8 unpack, tiled feathering) with cheap invariant checks (`NaN == 0`, Mean/Std bounds, parity cosine checks) and localized fallback.
+1. **Universal Binary & Multi-Shard Independence**: Never install a multi-GB runtime to read weights. Parse any container or multi-shard index directly (JSON, GGUF, Protobuf, FlatBuffers, ZIP/Pickle, raw C-structs) into a uniform virtual descriptor `{ShardId, Name, Shape, Dtype/Quant, ByteOffset, ByteLength}` operable via `mmap` OR sector-aligned Direct NVMe I/O.
+2. **Scale-Agnostic Memory Decoupling (`ModelSize ⋛ VRAM ⋛ RAM ⋛ NVMe`)**: **NEVER assume `ModelSize < GPU_VRAM` or `ModelSize < System_RAM`.** Automatically classify the workload into 1 of 5 capacity regimes (Full VRAM -> Elastic VRAM+RAM -> Out-of-VRAM RAM Stream -> Out-of-Core Direct NVMe Stream -> Multi-GPU Parallel) and auto-scale streaming granularity (`Model -> Layer -> Projection -> MoE Expert -> Matrix Tile`).
+3. **Math Parity Before Speed**: Lock down exact quantization grids, orthogonal rotations, activations, norms, layouts (NCHW vs NHWC), and positional encodings against a reference before fusing kernels. Fast wrong math is useless.
+4. **Algorithmic Shortcuts + Arithmetic Intensity Amplification**: Attack complexity *before* saturating silicon (Multigrid, Terminal Closure, Warp Block Sparsity, MoE On-Demand Expert Routing, Speculative Multi-Token Amortization over NVMe/PCIe loads), guarded by `<5%`-overhead invariant watchdogs, localized exact fallbacks, and 4-field deterministic counterexample logs.
+5. **Zero-Artifact Modular Studio Architecture**: Keep autonomous standalone nodes (`01_*`, `02_*`, `03_*`) as the single source of truth, orchestrated by one persistent host (`00_run_pipeline`) with Zero-Copy RAM-BUS handoffs, Atomic Async Disk persistence, Fast Media I/O, and background-sampled hardware roofline telemetry.
 
 ## Steps
 
-### Phase 1: Binary Forensics and Mathematical Parity
+### Phase 1: Universal Binary / Multi-Shard Forensics & Math Parity
 
-1. **Inspect raw binary layouts**: Parse `.safetensors` JSON headers (or `.gguf` / custom binary metadata) to map every tensor name, shape, dtype, scale/zero-point, and block size.
-2. **Audit subtle math conventions** before writing fast kernels:
+Read `references/universal-binary-formats.md` for zero-dependency binary parsing recipes (single-file and multi-shard 100 GB–1 TB+ archives) and domain-specific math parity checklists.
 
-   - **Orthogonal rotation matrices**: Verify Regular Hadamard ($H_4^{\otimes 4}/16$) vs standard Sylvester FWHT ($H_2^{\otimes 8}/16$). Mixing them silently corrupts every dot product.
-   - **Quantization grids and clamping**: Match exact symmetric/asymmetric rounding bounds (e.g., INT8 `[-127, 127]` vs `[-128, 127]`, W4A8 unpack bit order, group scale layout).
-   - **Activations, norms, and positional math**: Confirm SiLU vs SiTU, RMSNorm/GroupNorm epsilon and weight ordering, QK-Norm placement, partial/split-half 2D/3D RoPE dims, and AdaLN basis curves.
-   - **Dead branches**: Identify tensors unused in dense forward passes (e.g., compression gates) and skip loading/computing them completely.
+1. **Index the binary container(s) without loading weights**:
+   - Parse headers/indexes (`*.safetensors.index.json`, split `.gguf`, `.onnx` + external `.onnx.data`, `.lit`/`.tflite`/`.task`, `.pt`/`.bin`, `.npz`) into a virtual `ShardTable` + `TensorDesc[]`.
+   - Compute `TotalWeightBytes`, `MaxLayerBytes`, `MaxProjBytes`, and `ActiveBytesPerStep` (critical for MoE where active bytes are only 3–10% of total checkpoint size!).
+2. **Extract and normalize the compute graph**:
+   - Fold constants (`Conv+BN+Act`, `MatMul+Add`, `Q/DQ`), canonicalize layouts (`NHWC/KRSC` for Conv, `Head-Major` for Attention, `[Out, In]` for GEMM), and prune dead/training-only branches.
+3. **Audit high-risk math invariants before optimizing**:
+   - **Rotations & Quantization**: Regular Hadamard ($H_4^{\otimes 4}/16$) vs Sylvester FWHT ($H_2^{\otimes 8}/16$); symmetric `[-127, 127]` vs asymmetric zero-point; super-block scales (`GGUF Q4_K/IQ4`, `W4A8`, `INT4/INT8`, `FP8 E4M3/E5M2`, `QDQ ONNX`).
+   - **Domain Operators**: Causal vs bidirectional masks, RoPE/YaRN/2D-3D-4D RoPE split-half vs interleaved pairs, RMSNorm `(1+w)` vs `w`, MoE router softmax before/after Top-K + shared expert scaling, SiLU/GeLU/SiTU/SwiGLU, asymmetric conv padding, and color/DSP normalization.
+4. **Verify node-by-node parity**: Isolate downstream stages (empty/synthetic inputs), compare GPU vs FP32 CPU reference on a minimal slice/resolution, and require `NaN == 0`, matching `Mean/Std`, and `cosSim >= 0.9995` (or exact token/box/mask parity).
 
-3. **Verify parity node-by-node**:
+### Phase 2: Scale-Agnostic 5-Regime Memory Architecture & Elastic Governance
 
-   - Support **Empty/Unconditional Conditioning** in downstream generator nodes so each stage can be isolated and debugged independently.
-   - Compare GPU output against a simple FP32 CPU reference on identical inputs. Require `NaN == 0`, matching Layer-0 and final Mean/Std, and `cosSim >= 0.9995` (or `maxErr < 1e-5` for FP32 kernels) before optimizing.
+Read `references/pipeline-and-portability-spec.md` for the 5-Regime decision matrix, Elastic VRAM Governor state machine, 4-Stage Direct NVMe Pipeline, Multi-GPU partitioning, and Arena Lease Contract.
 
-### Phase 2: Zero-Overhead Clean Modular Architecture
+1. **Probe ALL hardware tiers first**:
+   - Enumerate **all GPUs** (VRAM free/total, SM arch, P2P/PCIe), **System RAM** (total/available), **Storage** (NVMe throughput & sector alignment), and **CPU** (cores/CCX/AVX2/AVX-512/AMX).
+   - Compute `WddmGuard = clamp(560 MiB, 1280 MiB, 11.5% TotalVRAM)` per GPU. Never allocate one `>4 GiB` contiguous VRAM slab on Windows WDDM; allocate per-layer/per-block chunks.
+2. **Select the exact Capacity Regime (NEVER hardcode `Model < VRAM`)**:
+   - **Regime 0 (`Model <= SafeVRAM`)**: 100% VRAM resident + CUDA Graphs, zero streaming slots.
+   - **Regime 1 (`SafeVRAM < Model <= SafeVRAM + 0.65 * AvailRAM`)**: **Elastic VRAM Governor** keeps hot layers/shared weights in VRAM (Evict `<1 ms` / Grow dynamically) + Pinned RAM tail (`PinTail`) streamed via 3-stage PCIe Async DMA.
+   - **Regime 2 (`Model <= 0.65 * AvailRAM`, `Model >> SafeVRAM`)**: Pure Ring Streaming from RAM -> Pinned Host -> GPU VRAM (`2-3` reusable weight ring slots). Auto-drop granularity from **Layer** to **Projection** or **Matrix Tile** if `LayerBytes > 0.15 * SafeVRAM`.
+   - **Regime 3 (`Model > 0.65 * AvailRAM`, e.g., 100 GB – 1 TB+ Out-of-Core)**:
+     - **FORBIDDEN**: Never pre-warm the whole file into OS RAM (`SequentialScan` is strictly gated to `Model <= 0.60 * AvailRAM`!).
+     - **Direct Unbuffered Async NVMe (`FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED` / `O_DIRECT + io_uring` / GPUDirect `cuFileRead`)**: Bypass OS page cache with `4096B`-aligned reads into a **4-Stage Ring Pipeline** (`Async NVMe Read [S+2] || CPU Unpack [S+1] || PCIe HtoD DMA [S] || GPU Compute [S-1]`).
+     - **MoE 3-Tier Expert Cache (100B–1T+ MoE)**: Pin always-active weights (Embeddings, Norms, Attention/MLA, Routers, Shared Experts) in VRAM; cache hot/warm experts via LRU/LFU across VRAM -> Pinned RAM; fetch cold experts on-demand from NVMe only for routed Top-K IDs.
+     - **Hybrid GPU + CPU Split**: Execute dense Attention/Shared layers on GPU while running sparse cold MoE experts directly on multi-core SIMD CPU from RAM when `T_pcie_transfer > T_cpu_gemv`.
+   - **Regime 4 (`N_GPUs > 1` & `Model > SingleGPU_VRAM`)**: Partition contiguous layer ranges across GPUs (**Pipeline Parallelism** over PCIe) or split heads/experts (**Tensor/Expert Parallelism** over NVLink/P2P).
+3. **Bound Activations & KV-Cache at Arbitrary Scale**:
+   - Use **Chunked Prefill**, **Tiled Feathered Decoding** (for high-res VAE/Vision), and **Tiered Paged KV-Cache (VRAM -> Pinned RAM -> NVMe)** with INT8/FP8/MLA compression so peak activation memory never explodes.
+4. **Share Context & Arena via Lease Contract + 0.00s Hot-Swap**:
+   - Share one Primary GPU Context and one reusable `SHARED_CUDA_ARENA` across nodes under an explicit **Arena Lease Contract** (GPU event sync or isolated micro-buffer for live previews).
+   - Keep persistent `mmap` / unbuffered file handles in a pool for `0.00s` multi-model hot-swap (Base <-> Refiner, Draft <-> Target).
 
-Read `references/pipeline-and-portability-spec.md` for full node contracts, UTF-8 multiline CLI handling, unified logging, and Windows/Linux/Web adaptation matrices.
+### Phase 3: Algorithmic Shortcuts, Micro-Arch Fusion & Auto-Tuning
 
-1. **Build autonomous nodes**: Create one standalone runner per stage (`01_*`, `02_*`, `03_*`) plus one persistent session orchestrator (`00_run_pipeline`).
-2. **Enforce zero-artifact hygiene**:
+Read `references/microarch-and-kernel-playbook.md` for PTX/WGSL/AVX2 templates, Out-of-Core Matrix-Tile GEMM, Speculative NVMe Amortization, and Runtime Auto-Tuners.
 
-   - Compile host wrappers purely in RAM (e.g., C# `GenerateInMemory = true` on Windows, JIT/mmap on Linux/Web) and JIT-compile GPU kernels via driver APIs (`nvcuda.dll`, `libcuda.so`, OpenCL, WGSL).
-   - Cache external assets (tokenizers, binary BPE tables) in `%LOCALAPPDATA%` / `$XDG_CACHE_HOME` / IndexedDB, keeping the project folder strictly clean.
-   - Open binary weight files with shared read flags (`FileShare.ReadWrite` / read-only `mmap`) to avoid multi-instance lock errors.
+1. **Amplify Arithmetic Intensity & Apply Speculative Shortcuts (with `<5%` Watchdog)**:
+   - **Out-of-Core Amortization (Crucial for 100 GB–1 TB Dense Models)**: Never stream 1 TB from NVMe/RAM just to compute 1 token (`B=1`). Amortize every loaded weight tile across **Speculative Draft Verification (`K=4..16` tokens per single weight pass)**, **micro-batching**, or **chunked prefill**—boosting effective `FLOPs/Byte` by `8x-64x`.
+   - **Diffusion / Flow**: Progressive Multigrid (variance-preserving `0.5 * sum` coarse noise pooling, $L_2$-normalized bilinear noise resampling at non-integer scales), Terminal Closure ($\sigma_{N-1} \le 0.02$), and Warp-Level Attention Block Sparsity (`vote.sync.all.pred` when logit delta `>14.0`).
+   - **Vision / Audio / Simulation**: Dynamic ROI/mask cropping, feathered spatial/temporal tiling, early-exit confidence gating, spatial cutoff/mean-field solvers.
+   - **Mandatory Watchdog**: Validate output invariants (`NaN/Inf`, `Std/Min/Max` bounds, flat-image check on FP16-accum Conv, logit margin). On trip -> localize exact fallback + log 4-field deterministic replay record (`algo_version`, `input_state`, `random_seed`, `violation_metric`).
+2. **Eliminate CPU-GPU Roundtrips & Barriers**:
+   - Keep 100% of forward ops on GPU; use **Zero-Barrier, Zero-Smem Warp-Resident Kernels** (Radix-4 FWHT256 in 32 lanes × 8 regs, 1-Warp Causal GQA) and **Register-Resident SSM/GDN Recurrences**.
+   - **Cross-Layer Boundary Fusion**: Consume raw `INT32` GEMM outputs directly in the next kernel; defer layer $L-1$ residual add into layer $L$'s prologue (`pendingRes`); pack wide FFN smem buffers as FP16; fuse post-Conv `Bias + GroupNorm Stats`, `Bias + Residual`, and `Final Conv + Media Format`.
+3. **Saturate Hardware & Auto-Tune at Runtime**:
+   - **Runtime Micro-Benchmark Auto-Tuner**: Benchmark candidate `cublasGemmEx` algos (`{99, 104, 106, 108, 109, 112}` per shape) and `cudnnConvolutionForward` `(ComputeType × Algo)` tuples within workspace limits, then cache winners in RAM.
+   - **Tensor Cores & CUDA Graphs**: Use IMMA/HMMA + `ldmatrix` + `cp.async`, SageAttention mixed precision ($QK^T$ INT8 IMMA, $PV$ FP16-accum HMMA with `log2` shift), and **CUDA Graphs** for resident layers.
+   - **Bare-Metal CPU / Browser**: Q15 AVX2 kernels, L3 victim-cache pinning (`prefetcht0`/`prefetchnta`), THP HugePages, CCX affinity, WebGPU `f16`/subgroups (zero unsafe flags), and WASM SIMD128 + `SharedArrayBuffer`.
 
-3. **Eliminate per-turn startup tax (`00_run_pipeline`)**:
+### Phase 4: Zero-Copy Modular Studio, Fast I/O & Roofline Telemetry
 
-   - Compile all node engines once inside a single persistent host process for 0.00s startup overhead from Run #2 onward.
-   - Ingest UTF-8 multiline prompts safely (direct console read + short paste-burst merge, strip UTF-8 BOM, pass via `PROMPT_B64`) so quotes, spaces, and shell symbols (`&`, `%`, `|`) never break execution.
-   - Clear the prompt after every run, default to a fresh 64-bit random seed per turn, support `empty` and `exit`/`quit`, and consolidate all node logs per turn into one `pipeline.log`.
-
-### Phase 3: Adaptive Hardware Auto-Detection and Memory Safety
-
-1. **Probe devices and enforce safe VRAM budget**: Query live free VRAM (`cuMemGetInfo_v2`, OpenCL, or WebGPU limits) and reserve OS headroom: `SafeBudget = min(65% TotalVRAM, FreeVRAM - Reserve)`.
-2. **Cascade compute tiers automatically**:
-
-   - **Tier 0**: Dynamically probe installed vendor accelerators (`cudnn64_9.dll`, `cublas64_12.dll`) via `LoadLibrary`/`dlopen` with zero build-time dependencies.
-   - **Tier 1**: Raw CUDA PTX via `nvcuda.dll` / `libcuda.so` targeting Tensor Core IMMA/HMMA (sm_80+).
-   - **Tier 2**: OpenCL / Vulkan / WebGPU compute kernels for AMD, Intel, older NVIDIA, or browsers.
-   - **Tier 3**: Multi-threaded SIMD/AVX2 CPU (or WASM SIMD128 / raw ELF64 machine code) fallback.
-
-3. **Guard against OOM and driver timeouts**:
-
-   - Auto-select Full VRAM Residency, Hybrid Hot-VRAM + Pinned-RAM Tail (`PinTail`), or 3-Stage Ring Streaming from `SafeBudget`.
-   - For high-resolution VAEs/decoders, verify `3 * FeatBuf <= SafeBudget` and `FeatBuf <= MaxAlloc`. Automatically step down tile size (`64 -> 48 -> 32 -> 24 -> 16`) with feathered border blending when VRAM is constrained.
-   - Chunk large GEMMs on slower GPU tiers to stay below Windows WDDM 2-second TDR limits.
-
-### Phase 4: The Singularity Optimization Ladder
-
-Read `references/microarch-and-kernel-playbook.md` for concrete PTX, cuBLAS/cuDNN, Async DMA, AVX2/Q15, and WebGPU/WASM kernel patterns. Execute optimizations in strict order of impact:
-
-1. **Kill CPU-GPU PCIe roundtrips (100% GPU-Resident Forward)**: Keep every norm, Hadamard/ConvRot rotation, RoPE, activation, recurrence, and residual add on GPU. Zero CPU sync between layers.
-2. **Saturate hardware Tensor Cores and micro-architecture shortcuts**:
-
-   - Replace scalar GEMMs with tiled IMMA (`mma.sync.aligned.m16n8k32` INT8) and HMMA (`m16n8k16` FP16) using `ldmatrix` and `cp.async.cg.shared.global` 2-stage double buffering.
-   - Exploit consumer GPU throughput ratios with SageAttention-style mixed precision: $Q K^T$ in INT8 IMMA (4x throughput) and $P V$ in FP16-accum HMMA (2x throughput) with a `log2` scale shift to prevent FP16 overflow.
-   - Keep Linear-Attention / SSM / DeltaNet state matrices completely inside thread registers (zero local spill) to destroy quadratic or CPU recurrence bottlenecks on long prompts.
-   - On CPU / raw ELF64 targets, use Q15 (`int16`) AVX2 dot-product kernels when INT8 logit margins are narrow, pin hot layers in L3 victim cache via hybrid `prefetcht0`/`prefetchnta`, enable Transparent Hugepages (THP), and bind threads around offline CCX cores.
-
-3. **Fuse memory-bound passes and align memory layouts**:
-
-   - Fuse `RMSNorm + Modulation + ConvRot FWHT + INT8 Quant` (and `Activation + FWHT + Quant`) into single kernels to erase tens of GBs of intermediate VRAM traffic.
-   - Pack Attention Q/K/V as Head-Major FP16 (`[Heads, Tokens, HeadDim]`) so each head stays L2-resident and loads via 128-bit coalesced vector loads (`ld.global.v4.u32`).
-   - Implement GroupNorm+SiLU as 1-pass coalesced `f16x2` shared-memory reductions; pre-pack Conv3x3 weights once into NHWC/KRSC `[Cout, 3, 3, Cin]` FP16 for cuDNN or Implicit-GEMM Tensor Cores.
-
-4. **Unify VRAM across nodes and overlap PCIe DMA**:
-
-   - Share one Primary CUDA Context (`cuDevicePrimaryCtxRetain`) and one reusable activation slab (`SHARED_CUDA_ARENA`) across Encoder, Generator, and Decoder so downstream nodes spend ~0 MiB extra VRAM on feature maps.
-   - On Windows WDDM, allocate per-layer VRAM blocks (~100-150 MiB each) instead of a single >4 GB slab so the OS never silently pages VRAM to system RAM.
-   - For models larger than VRAM, run a 3-Stage Ring Async DMA pipeline (`Multi-thread CPU copy [Slot S] || PCIe Async DMA [Slot S-1] || GPU Compute [Slot S-2]`) synchronized per slot via `cuEventSynchronize`.
-   - Keep read-only `mmap` handles persistent across turns (removing ~1s hidden OS `UnmapViewOfFile` teardown latency), hoist step-invariant embeddings outside loops, and add SHA-256 Smart Prompt Caching (`<1 ms` hit) plus binary BPE tokenizer caching.
+1. **Single-Source-of-Truth Polyglot Orchestrator**: Extract and compile standalone node classes (`01_*`, `02_*`, `03_*`) once in RAM inside `00_run_pipeline` (`0.00s` warm startup, zero workspace artifacts).
+2. **Zero-Copy RAM-BUS & Atomic Async Disk**: Pass intermediate tensors over RAM (`0.0 ms`); write disk mirrors asynchronously via `*.tmp -> atomic rename` and flush pending tasks on shutdown. Cache binary tokenizers/metadata in OS user cache and SHA-256 prompt/input caches.
+3. **Zero-Framework Fast Media & Live Preview**: Format media directly on GPU (e.g., PNG scanlines -> Pinned Host -> Parallel Adler32 + Stored/Fastest Deflate PNG) and stream live previews via Lock-Free Single-Slot Conflation Queue + off-main-thread `createImageBitmap`.
+4. **True Hardware Roofline Telemetry (Background Sampler)**: Sample `nvml.dll`/`libnvidia-ml.so`, PCIe/NVMe throughput, and OS counters on a `25-50 ms` background thread *during* execution to report true Avg/Peak GPU%, Clocks, Power, Throttle Reasons, achieved `% of Peak TOPS/TFLOPS`, and actual **Storage/PCIe Bandwidth Utilization** (identifying whether a 100 GB–1 TB run is Compute-bound, VRAM-bound, PCIe-bound, or NVMe-bound).
 
 ## Verification Criteria
 
 Confirm all five gates before concluding any optimization pass:
 
-1. **Numerical and Visual Parity**: `NaN == 0`, reference Layer-0 and final stats match, `cosSim >= 0.9995` on verified tensors, and decoded media/text exhibits zero patch artifacts, tile seams, or quantization noise.
-2. **Standalone and End-to-End Matrix**: Pass downstream empty-conditioning test, standalone long multiline special-char prompt test, cold Run #1, warm cached Run #2 (new random seed), and warm new-prompt Run #3.
-3. **VRAM Safety and Fallbacks**: Peak VRAM remains inside `SafeBudget`, forced tiled mode blends seamlessly, and `FORCE_OPENCL=1` / `FORCE_CPU=1` fallbacks succeed cleanly.
-4. **Telemetry Breakdown**: `pipeline.log` proves per-node/per-step latencies, overlapped DMA, and ~0.00s warm startup overhead.
-5. **Workspace Hygiene**: Zero stray `.exe`, `.obj`, `.asm`, `.bin`, or temp files remain in the project folder.
+1. **Numerical & Functional Parity**: `NaN == 0`, verified against FP32 CPU/framework reference (`cosSim >= 0.9995`, exact token/box/mask parity), with zero visual seams or quant noise.
+2. **Scale & Regime Matrix**: Verify exact regime selection (`Regime 0..4`), confirm streaming works cleanly when forced below model size (`MAX_RESIDENT_LAYERS=0` / out-of-core tiled/projection streaming), and verify instant mid-layer cancellation.
+3. **Memory Safety & Fallbacks**: Peak VRAM obeys `WddmGuard`; RAM never thrashes on `Model > RAM` workloads; `FORCE_OPENCL=1` / `FORCE_CPU=1` fallbacks succeed cleanly.
+4. **True Roofline Telemetry**: Unified `pipeline.log` proves per-node latencies, background-sampled GPU/PCIe/NVMe utilization, bottleneck classification, and `~0.00s` warm startup.
+5. **Workspace Hygiene**: Zero stray build artifacts, temp files, or truncated async-write outputs.
 
 ## Gotchas
 
-- **Warp-shuffle deadlocks on Ampere+ ITS**: Independent Thread Scheduling (sm_70+) requires exact active masks in `shfl.sync` and explicit `bar.sync 0` before reusing shared memory unions; missing barriers cause silent hangs at Step 1.
-- **Windows WDDM >4 GB silent paging**: Requesting a single >4 GB contiguous VRAM buffer on Windows 11 silently spills into system RAM over PCIe, cutting speed 3x-5x without throwing OOM. Always allocate per-layer blocks.
-- **Hidden OS `UnmapViewOfFile` latency**: Disposing a multi-GB memory-mapped weight file after every turn burns 0.7s-1.5s of invisible kernel TLB teardown. Keep read-only mmaps alive for the session.
-- **Optimizing unverified math**: Writing PTX Tensor Core kernels on top of Sylvester FWHT when the checkpoint uses Regular Hadamard generates ultra-fast noise. Verify exact math on CPU/small resolution first.
-- **Shared memory register spill in FlashAttention**: Materializing large score tables or overflowing thread register budgets causes local memory spills. Union Q/K/V shared buffers and keep online softmax state strictly in warp registers.
+- **Assuming `ModelSize < GPU_VRAM` or `ModelSize < System_RAM`**: Hardcoding full-model or even full-layer VRAM residency crashes instantly on 70B/100GB/1TB+ models. Always decouple model size from GPU/RAM size via the 5-Regime Cascade and sub-layer/expert/tile ring buffers.
+- **Pre-warming a 100 GB–1 TB checkpoint into OS RAM**: Running a full-file `SequentialScan` when `ModelSize > 0.60 * AvailRAM` evicts the OS and causes severe swap thrashing. Gate pre-warming strictly on `ModelSize <= 0.60 * AvailRAM`; above that, use unbuffered Direct Async NVMe I/O (`FILE_FLAG_NO_BUFFERING` / `O_DIRECT`).
+- **NVMe/PCIe starvation at `Batch=1` on 100 GB+ Dense models**: Streaming 100 GB from disk for 1 token wastes 99% of GPU compute. Always pair out-of-core dense streaming with **Speculative Draft Verification (`K=4..16` tokens)** or batching/chunked prefill.
+- **End-of-run telemetry illusion**: Polling NVML once *after* kernels finish measures idle ramp-down states. Always sample on a `25-50 ms` background thread during execution.
+- **Unleased Shared Arena & Non-Atomic Async Writes**: Enforce an Arena Lease before auxiliary/preview passes borrow `SHARED_CUDA_ARENA`, and write `ASYNC_DISK` files via `*.tmp -> atomic rename` with shutdown flush.
+- **Windows WDDM `>4 GiB` silent paging & `UnmapViewOfFile` latency**: Allocate per-layer/per-block VRAM (never one `>4 GiB` slab), and keep persistent `mmap`/file handles open across turns.
+- **Ampere+ ITS warp deadlocks & unverified binary math**: Match exact active masks in `shfl.sync`/`vote.sync`, synchronize before reusing shared memory unions, and verify container quirks (sharded offsets, `4096B` Direct I/O alignment, ONNX external data, TFLite NHWC, Hadamard parity) before optimizing.
